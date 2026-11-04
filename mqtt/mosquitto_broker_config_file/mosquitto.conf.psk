@@ -11,7 +11,8 @@ protocol mqtt
 
 #TLS PSK auth
 psk_hint mypskidentity
-psk_file /root/mosquitto/psk/pskfile
+#psk_file /root/mosquitto/psk/pskfile
+psk_file /root/config_env/mqtt/mosquitto_broker_config_file/pskfile
 
 
 # 强制客户端证书验证（可选）

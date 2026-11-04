@@ -8,10 +8,12 @@ protocol mqtt
 #require_certificate false
 
 # 匿名访问
-allow_anonymous true
+allow_anonymous false
 
 # 指定密码文件（如果需要用户密码认证）
-#password_file /etc/mosquitto/passwd
+# 注意必须同时设置 allow_anonymous false，否则匿名用户仍然可以连接，密码文件形同虚设
+# mosquitto_passwd -b /etc/mosquitto/passwd adm 123456
+password_file /etc/mosquitto/passwd
 
 # 配置 ACL 文件（如果需要）
 #acl_file /etc/mosquitto/aclfile
