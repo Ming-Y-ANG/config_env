@@ -1,0 +1,47 @@
+# ============================================================
+# 故障现场采集清单 —— 检测到问题(返回true)时由 test-reboot.sh 执行
+# 每行一条设备命令；所有可能不存在的路径都有探测/兜底，
+# 采集结果里会明确显示 HAVE/MISS，即使部分缺失也能拿到其余信息
+# ============================================================
+echo ===== CAPTURE BEGIN =====
+date
+mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null
+echo --- capture source availability ---
+for f in /proc/tty/driver/serial /proc/tty/driver/msm_serial_hsl /proc/sys/kernel/sysrq /proc/sysrq-trigger /sys/kernel/debug/usb/devices /var/log/gpsd139.log /var/log/messages; do if [ -e $f ]; then echo HAVE $f; else echo MISS $f; fi; done
+GPSPID=$(pidof gpsd); echo GPSPID=$GPSPID
+echo --- ps ---
+ps | grep gpsd | grep -v grep
+echo --- proc status ---
+cat /proc/$GPSPID/status 2>/dev/null | head -8 || echo no-proc-status
+echo --- wchan ---
+cat /proc/$GPSPID/wchan 2>/dev/null || echo n/a; echo .
+echo --- syscall ---
+cat /proc/$GPSPID/syscall 2>/dev/null || echo n/a
+echo --- kernel stack ---
+cat /proc/$GPSPID/stack 2>/dev/null || echo no-proc-stack
+echo --- fds ---
+ls -l /proc/$GPSPID/fd 2>/dev/null || echo no-fd-info
+echo --- serial driver counters ---
+cat /proc/tty/driver/serial /proc/tty/driver/msm_serial_hsl 2>/dev/null || echo no-tty-driver-proc
+echo --- stty ttyMSM1 ---
+stty -a -F /dev/ttyMSM1 2>/dev/null || stty -a < /dev/ttyMSM1 2>/dev/null || echo no-stty
+echo --- closing_wait ---
+cat /sys/class/tty/ttyMSM1/device/closing_wait 2>/dev/null || find /sys/devices -name closing_wait -exec cat {} \; 2>/dev/null || echo n/a
+echo --- gpsd139 log tail ---
+tail -120 /var/log/gpsd139.log 2>/dev/null || echo no-gpsd-log
+echo --- logread tail ---
+logread 2>/dev/null | tail -80 || echo no-logread
+echo --- messages tail ---
+tail -80 /var/log/messages 2>/dev/null || echo no-messages
+echo --- dmesg tail ---
+dmesg 2>/dev/null | tail -40 || echo no-dmesg
+echo --- sysrq blocked tasks ---
+if [ -e /proc/sys/kernel/sysrq ]; then echo 1 > /proc/sys/kernel/sysrq; echo w > /proc/sysrq-trigger 2>/dev/null && sleep 1 && dmesg | tail -80; else echo sysrq-not-enabled; fi
+echo --- ubx module usb ---
+ls /dev/ttyACM* 2>/dev/null || echo no-ttyACM
+grep -B2 -A4 Vendor=1546 /sys/kernel/debug/usb/devices 2>/dev/null | head -10 || echo no-usb-debugfs
+echo --- running state ---
+ls -l /var/run/gpsd*.state 2>/dev/null || echo no-state-file
+echo --- show gnss wheel ---
+show gnss | include wheel
+echo ===== CAPTURE END =====

@@ -1,0 +1,1 @@
+[ "$(grep "GNSS wheel-tick" /var/log/gpsd139.log | wc -l)" -gt 3 ] && echo true || echo false

@@ -1,0 +1,2 @@
+configure terminal
+mcu_i2c write 2f 80
